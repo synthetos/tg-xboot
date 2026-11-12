@@ -63,6 +63,9 @@ int main(void)
         ADDR_T address = 0;
         unsigned char in_bootloader = 0;
         unsigned char val = 0;
+#ifdef ENABLE_UNKNOWN_COMMAND_LIMIT
+        uint8_t unknown_commands = 0;
+#endif
         int i = 0;
         #ifdef USE_I2C_ADDRESS_NEGOTIATION
         uint8_t k;
@@ -338,6 +341,9 @@ int main(void)
                 #endif // USE_LED
                 
                 val = get_char();
+#ifdef ENABLE_UNKNOWN_COMMAND_LIMIT
+                uint8_t known_command = 1;
+#endif
                 
                 #ifdef USE_WATCHDOG
                 WDT_Reset();
@@ -386,8 +392,7 @@ int main(void)
                         SP_WaitForSPM();
                         #endif // USE_WATCHDOG
                         
-                        // Erase EEPROM
-                        EEPROM_erase_all();
+                        // Application erase preserves EEPROM settings.
                         
                         // turn off read protection
                         #ifdef NEED_CODE_PROTECTION
@@ -769,7 +774,15 @@ autoneg_done:
                 else if (val != CMD_SYNC)
                 {
                         send_char(REPLY_ERROR);
+#ifdef ENABLE_UNKNOWN_COMMAND_LIMIT
+                        known_command = 0;
+                        if (++unknown_commands >= ENABLE_UNKNOWN_COMMAND_LIMIT)
+                                in_bootloader = 0;
+#endif
                 }
+#ifdef ENABLE_UNKNOWN_COMMAND_LIMIT
+                if (known_command) unknown_commands = 0;
+#endif
                 
                 // Wait for any lingering SPM instructions to finish
                 Flash_WaitForSPM();

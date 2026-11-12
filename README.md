@@ -110,3 +110,33 @@ differ too.
 
 GPLv2 (see [LICENSE](LICENSE)). The XBoot sources carry their original
 license headers.
+
+### Command-mode safety (pending hardware qualification)
+
+The TinyG configuration disables AVR109 lock-bit commands. `l` and `r` now
+receive the unknown-command reply; neither can change lock bits. The low-level
+application API table is unchanged. Fuse commands `F`, `N` and `Q` remain enabled:
+they only read fuse bytes, and there is no serial fuse-write command.
+
+AVR109 `e` erases only the application section, preserving EEPROM settings.
+Two consecutive unknown command bytes leave command mode using the existing
+application-exit path; a recognized command (including ESC) resets the count.
+This stops a normal quoted JSON prefix (`{"`) before its contents can be
+interpreted as commands. It is not authentication and does not protect against
+arbitrary bytes which are themselves valid AVR109 commands. Hosts must still
+quarantine failed flashes and must not send application text to the bootloader.
+
+Offline checks: `make`, then `python3 -m unittest discover -s tests -v` with
+`TMPDIR` set to a persistent work directory. The tests compile the actual erase
+and unknown-command source branches with fake side effects, and inspect the
+generated configuration. They are not an XMEGA simulation.
+
+Before push/tag, the bench operator must install the boot section via the
+hardware-test workflow, interrupt programming, and check that ordinary quoted
+JSON cannot erase the application, erase EEPROM, or change the lock byte.
+Also check that an intentional AVR109 `e` still erases the application while
+preserving EEPROM; `l` does not write locks; `F/N/Q` still return reads; and a
+normal full avrdude write/verify/exit still works. Compare app, EEPROM and lock
+against the post-interruption state before sending JSON: a partially programmed
+image is already different from the original full application. Preserve settings
+and follow the ICE recovery procedure; these checks have not been run here.

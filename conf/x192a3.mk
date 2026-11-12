@@ -63,8 +63,11 @@ WATCHDOG_TIMEOUT   = WDT_PER_1KCLK_gc
 ENABLE_BLOCK_SUPPORT       = yes
 ENABLE_FLASH_BYTE_SUPPORT  = yes
 ENABLE_EEPROM_BYTE_SUPPORT = yes
-ENABLE_LOCK_BITS           = yes
+ENABLE_LOCK_BITS           = no
+# Fuse commands F/N/Q are read-only; retain diagnostic reads.
 ENABLE_FUSE_BITS           = yes
+# Two unknown command bytes leave command mode (e.g. the start of JSON).
+ENABLE_UNKNOWN_COMMAND_LIMIT = 2
 ENABLE_FLASH_ERASE_WRITE   = yes
 ENABLE_CRC_SUPPORT         = yes
 
